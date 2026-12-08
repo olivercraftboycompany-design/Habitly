@@ -1,5 +1,5 @@
 /* Habitly service worker. Bump VERSION on every release so phones pick up the new files. */
-const VERSION = "habitly-v2";
+const VERSION = "habitly-v3";
 const FILES = [
   "./",
   "./index.html",
@@ -15,7 +15,7 @@ const FILES = [
 ];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))) /* bypass the HTTP cache so a release never caches stale files */.then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", e => {

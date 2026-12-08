@@ -1,8 +1,8 @@
-/* Habitly v1.0 — Body & Word. Plain JS, no build step. All data stays on this device in localStorage ("habitly_v1"). */
+/* Habitly v1.1 — Body & Word. Plain JS, no build step. All data stays on this device in localStorage ("habitly_v1"). */
 (function () {
   "use strict";
 
-  const APP_VERSION = "1.0.1";
+  const APP_VERSION = "1.1.0";
   const KEY = "habitly_v1";
   const BIBLEY = "https://olivercraftboycompany-design.github.io/Bibley-/";
   const KG_PER_LB = 0.45359237;
@@ -35,6 +35,7 @@
     left: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     right: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     dl: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
     ext: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
 
@@ -195,15 +196,17 @@
         <button id="dayNext" aria-label="Next day" ${isToday ? "disabled" : ""}>${ICONS.right}</button>
       </div>
 
-      <div class="card" id="scoreCard">
-        <div class="score">
-          <div class="ring-wrap">${ring(124, 13, [{ v: bp, color: "--workout", span: 0.6 }, { v: wp, color: "--word", span: 0.4 }])}
-            <div class="center"><b id="scoreVal">${sc}</b><small>DAILY SCORE</small></div></div>
-          <div class="score-rows">
-            <div class="score-row"><div class="top"><span>Body</span><span>${Math.round(bp * 100)}%</span></div>${bar(bp, "--workout")}</div>
-            <div class="score-row"><div class="top"><span>Word</span><span>${wp ? "Done" : "Not yet"}</span></div>${bar(wp, "--word")}</div>
-            <div class="score-row"><div class="top"><span>Combined streak</span><span>${cs.cur} day${cs.cur === 1 ? "" : "s"}</span></div><div class="tiny">Best ${cs.best} · counts days scoring ${S.settings.comboThreshold}+</div></div>
-          </div>
+      <div class="card hero" id="scoreCard">
+        <div class="hero-ring">${ring(220, 14, [{ v: bp, color: "--workout", span: 0.6 }, { v: wp, color: "--word", span: 0.4 }])}
+          <button class="hero-btn" id="heroBtn" aria-haspopup="dialog" aria-label="Daily score ${sc}. Open quick log">
+            <b id="scoreVal">${sc}</b><small>DAILY SCORE</small>
+            <span class="tap">${ICONS.plus}Quick log</span>
+          </button>
+        </div>
+        <div class="hero-pills">
+          <span class="pill"><i style="background:var(--workout)"></i>Body <span>${Math.round(bp * 100)}%</span></span>
+          <span class="pill"><i style="background:var(--word)"></i>Word <span>${wp ? "Done" : "Not yet"}</span></span>
+          <span class="pill" title="Best ${cs.best} · counts days scoring ${S.settings.comboThreshold}+"><i style="background:var(--steps)"></i>Streak <span>${cs.cur} day${cs.cur === 1 ? "" : "s"}</span></span>
         </div>
         <div class="score-msg">${esc(msg)}</div>
       </div>
@@ -307,6 +310,7 @@
     const k = viewDay;
     $("#dayPrev").onclick = () => { viewDay = addDays(viewDay, -1); renderToday(); };
     $("#dayNext").onclick = () => { if (viewDay < todayKey()) { viewDay = addDays(viewDay, 1); renderToday(); } };
+    $("#heroBtn").onclick = () => { buzz(); openQuick(); };
     $("#wordToggle").onclick = () => { buzz(); edit(k, d => { d.word = !d.word; }); toast(day(k).word ? "Word ✓ — time well spent" : "Reading unchecked"); };
     $("#wordRef").onchange = e => edit(k, d => { d.wordRef = e.target.value.trim().slice(0, 80); });
     const addW = m => {
@@ -348,6 +352,43 @@
     if ($("#weightDel")) $("#weightDel").onclick = () => edit(k, d => { d.weight = null; });
   }
 
+  /* ================= QUICK LOG (hero button) ================= */
+  const quickOpen = () => !$("#quickSheet").hidden;
+  function openQuick() { $("#quickSheet").hidden = false; renderQuick(); const f = $("#quickSheet .q-row .btn"); if (f) f.focus({ preventScroll: true }); }
+  function closeQuick() { if (!quickOpen()) return false; $("#quickSheet").hidden = true; const h = $("#heroBtn"); if (h) h.focus({ preventScroll: true }); return true; }
+  function renderQuick() {
+    if (!quickOpen()) return;
+    const k = viewDay, d = day(k), g = S.settings.goals, wm = workoutMin(d);
+    const type = S.settings.lastType || "Walk";
+    const rows = [
+      { id: "word", name: "The Word", status: d.word ? "Read today" : "Today's reading", btn: d.word ? "Undo" : "Mark read", cls: d.word ? "ghost" : "primary" },
+      { id: "water", name: "Water", status: `${d.water} / ${g.water} glasses`, btn: "+1 glass", cls: "water" },
+      { id: "workout", name: "Workout", status: `${wm} / ${g.workout} min`, btn: "+15 min", cls: "workout", sub: type },
+      { id: "sleep", name: "Sleep", status: d.sleep == null ? "Not logged" : `${d.sleep} / ${g.sleep} h`, btn: d.sleep == null ? `${g.sleep} h` : "+½ h", cls: "sleep" },
+      { id: "steps", name: "Steps", status: d.steps == null ? "Not logged" : `${fmtNum(d.steps)} / ${fmtNum(g.steps)}`, btn: "+1,000", cls: "steps" },
+      { id: "weight", name: "Weight", status: d.weight == null ? "Optional" : `${wfmt(d.weight)} ${S.settings.unit}`, btn: d.weight == null ? "Enter" : "Edit", cls: "ghost" }
+    ];
+    $("#quickDay").textContent = k === todayKey() ? "Today" : fmtDay(k, { weekday: "short", month: "short", day: "numeric" });
+    $("#quickScore").textContent = "Score " + score(d);
+    $("#quickList").innerHTML = rows.map(r => `<div class="q-row">${ico(r.id)}<div class="q-main"><b>${r.name}${met(r.id, d) ? ' <span class="q-done" aria-label="goal met">✓</span>' : ""}</b><span>${esc(r.status)}${r.sub ? " · " + esc(r.sub) : ""}</span></div><button class="btn small ${r.cls}" data-quick="${r.id}">${esc(r.btn)}</button></div>`).join("");
+    document.querySelectorAll("[data-quick]").forEach(b => b.onclick = () => quickAct(b.dataset.quick));
+  }
+  function quickAct(id) {
+    const k = viewDay; buzz();
+    if (id === "word") { edit(k, d => { d.word = !d.word; }); toast(day(k).word ? "Word ✓ — time well spent" : "Reading unchecked"); }
+    else if (id === "water") { edit(k, d => { d.water = Math.min(40, d.water + 1); }); }
+    else if (id === "workout") { const type = S.settings.lastType || "Walk"; edit(k, d => d.workouts.push({ type, min: 15, t: Date.now() })); toast(`${type} · 15 min logged`); }
+    else if (id === "sleep") { edit(k, d => { d.sleep = d.sleep == null ? S.settings.goals.sleep : Math.min(16, d.sleep + 0.5); }); }
+    else if (id === "steps") { edit(k, d => { d.steps = Math.min(200000, (d.steps || 0) + 1000); }); }
+    else if (id === "weight") {
+      closeQuick();
+      const c = $("#weightCard"); if (c) { c.scrollIntoView({ block: "center" }); c.classList.add("flash"); setTimeout(() => { const i = $("#weightIn"); if (i) i.focus({ preventScroll: true }); }, 250); }
+    }
+  }
+  $("#quickDone").onclick = closeQuick;
+  $("#quickBackdrop").onclick = closeQuick;
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeQuick(); });
+
   /* ================= HISTORY ================= */
   function renderHistory() {
     const t = todayKey(), ws = histWeek;
@@ -370,7 +411,7 @@
       <div class="week-nav">
         <button class="btn ghost round" id="wkPrev" aria-label="Previous week">${ICONS.left}</button>
         <div style="text-align:center"><b>${esc(label)}</b><div class="tiny">${esc(fmtDay(ws, { month: "short", day: "numeric" }))} – ${esc(fmtDay(end, { month: "short", day: "numeric", year: "numeric" }))}</div></div>
-        <button class="btn ghost round" id="wkNext" aria-label="Next week" ${isCur ? "disabled style='color:var(--faint);background:var(--bg)'" : ""}>${ICONS.right}</button>
+        <button class="btn ghost round" id="wkNext" aria-label="Next week" ${isCur ? "disabled" : ""}>${ICONS.right}</button>
       </div>
 
       <div class="card chart" id="scoreChart">
@@ -473,7 +514,7 @@
       <div class="get-app">
         <div class="section-title" style="margin-top:4px">Android app</div>
         <div class="card">
-          <div class="set-row"><label>Habitly for Android<span class="hint">Daily reminders, works offline · 1.2 MB</span></label><a class="btn workout small" id="apkBtn" href="habitly.apk" download="habitly.apk">${ICONS.dl}Download</a></div>
+          <div class="set-row"><label>Habitly for Android<span class="hint">Daily reminders, works offline · 1.2 MB</span></label><a class="btn primary small" id="apkBtn" href="habitly.apk" download="habitly.apk">${ICONS.dl}Download</a></div>
         </div>
       </div>
       <div class="section-title">Daily goals</div>
@@ -484,7 +525,7 @@
         ${num("gSteps", "Steps", "steps per day", g.steps, 500, 1000, 50000)}
         ${num("gTarget", "Target weight", "optional, in " + u, g.targetWeight ? Math.round(toDisp(g.targetWeight) * 10) / 10 : "", 0.1, 0, 900)}
         ${num("gCombo", "Combined streak", "a day counts at this score or higher", S.settings.comboThreshold, 5, 10, 100)}
-        <div class="set-row"><span class="tiny">The Word goal is one reading a day.</span><button class="btn workout small" id="saveGoals">Save goals</button></div>
+        <div class="set-row"><span class="tiny">The Word goal is one reading a day.</span><button class="btn primary small" id="saveGoals">Save goals</button></div>
       </div>
 
       <div class="section-title">Preferences</div>
@@ -560,7 +601,7 @@
   function applyTheme() {
     const t = S.settings.theme === "light" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", t);
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "light" ? "#f3f5f9" : "#0f1524");
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "light" ? "#dfe8ff" : "#121a44");
   }
   function renderTop() {
     $("#topStreakN").textContent = comboStreak().cur;
@@ -570,9 +611,10 @@
   function renderAll() {
     renderTop();
     if (current === "today") renderToday(); else if (current === "history") renderHistory(); else renderSettings();
+    renderQuick();
   }
   function show(view) {
-    current = view;
+    current = view; if (view !== "today") closeQuick();
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + view));
     document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.view === view));
     renderAll(); window.scrollTo(0, 0);
@@ -604,10 +646,21 @@
   show("today");
   handleHash();
 
+  /* Offline + updates. sw.js installs a new VERSION with skipWaiting/clients.claim; when the new worker takes
+   * control we reload once so the new files show (this is how the Android app picks up every web release). */
+  let swReg = null;
+  function checkForUpdate() { if (swReg) swReg.update().catch(() => {}); }
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").then(() => swStatus()).catch(() => {}));
+    let hadController = !!navigator.serviceWorker.controller, reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController) { hadController = true; return; } // first install: files are the same, no reload needed
+      if (reloading) return; reloading = true; location.reload();
+    });
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").then(r => { swReg = r; swStatus(); }).catch(() => {}));
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
+    setInterval(checkForUpdate, 30 * 60 * 1000);
   }
 
   // Small hook for tests and debugging.
-  window.Habitly = { version: APP_VERSION, state: () => S, score: k => score(day(k || todayKey())), streak: id => id ? habitStreak(id) : comboStreak(), importText, today: todayKey };
+  window.Habitly = { version: APP_VERSION, state: () => S, score: k => score(day(k || todayKey())), streak: id => id ? habitStreak(id) : comboStreak(), importText, today: todayKey, openQuick, closeQuick, checkForUpdate, key: KEY };
 })();
