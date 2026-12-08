@@ -1,5 +1,5 @@
 /* Habitly service worker. Bump VERSION on every release so phones pick up the new files. */
-const VERSION = "habitly-v1";
+const VERSION = "habitly-v2";
 const FILES = [
   "./",
   "./index.html",

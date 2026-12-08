@@ -311,3 +311,5 @@ input:focus, select:focus { outline: 2px solid var(--water); outline-offset: 0; 
   .habits.two { grid-template-columns: 1fr 1fr; gap: 0 10px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.android-app .get-app { display: none; }

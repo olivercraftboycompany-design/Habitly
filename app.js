@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "1.0";
+  const APP_VERSION = "1.0.1";
   const KEY = "habitly_v1";
   const BIBLEY = "https://olivercraftboycompany-design.github.io/Bibley-/";
   const KG_PER_LB = 0.45359237;
@@ -34,6 +34,7 @@
     glassFull: '<svg viewBox="0 0 20 24"><path d="M3 3h14l-1.6 17.2a2 2 0 0 1-2 1.8H6.6a2 2 0 0 1-2-1.8z" fill="currentColor"/></svg>',
     left: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     right: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    dl: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     ext: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
 
@@ -469,7 +470,13 @@
     const g = S.settings.goals, u = S.settings.unit;
     const num = (id, label, hint, val, step, min, max) => `<div class="set-row"><label for="${id}">${label}<span class="hint">${hint}</span></label><input type="number" id="${id}" inputmode="decimal" value="${val == null ? "" : val}" step="${step}" min="${min}" max="${max}" /></div>`;
     $("#view-settings").innerHTML = `
-      <div class="section-title" style="margin-top:4px">Daily goals</div>
+      <div class="get-app">
+        <div class="section-title" style="margin-top:4px">Android app</div>
+        <div class="card">
+          <div class="set-row"><label>Habitly for Android<span class="hint">Daily reminders, works offline · 1.2 MB</span></label><a class="btn workout small" id="apkBtn" href="habitly.apk" download="habitly.apk">${ICONS.dl}Download</a></div>
+        </div>
+      </div>
+      <div class="section-title">Daily goals</div>
       <div class="card" id="goalsCard">
         ${num("gWorkout", "Workout", "minutes per day", g.workout, 5, 5, 300)}
         ${num("gWater", "Water", "glasses per day", g.water, 1, 1, 20)}
